@@ -2,7 +2,7 @@ import { MEAL_TYPES, MOOD_TYPES, type MealType, type MoodType } from '../constan
 import { EMPTY_TOTAL } from '../constants/mealDefaults';
 import type { DiaryEntry, FoodRecord } from '../types/diary';
 import type { FoodItem } from '../types/food';
-import type { NutritionStats } from '../types/chart';
+import type { MoodBreakdown, NutritionStats } from '../types/chart';
 import { getDateRange } from './dateUtils';
 import { createId } from './id';
 
@@ -36,11 +36,28 @@ export const emptyMealBreakdown = () =>
     {} as Record<MealType, number>,
   );
 
-export const emptyMoodBreakdown = () =>
+export const emptyMoodBreakdown = (): Record<MoodType, MoodBreakdown> =>
   MOOD_TYPES.reduce(
     (acc, mood) => ({ ...acc, [mood]: { totalCalories: EMPTY_TOTAL, count: 0, avgCalories: EMPTY_TOTAL } }),
-    {} as Record<MoodType, { totalCalories: number; count: number; avgCalories: number }>,
+    {} as Record<MoodType, MoodBreakdown>,
   );
+
+export const calculateMoodBreakdown = (entries: DiaryEntry[]): Record<MoodType, MoodBreakdown> => {
+  const moodBreakdown = emptyMoodBreakdown();
+  entries.forEach((entry) => {
+    const calories = entryCalories(entry);
+    moodBreakdown[entry.mood].totalCalories += calories;
+    moodBreakdown[entry.mood].count += 1;
+  });
+  MOOD_TYPES.forEach((mood) => {
+    const data = moodBreakdown[mood];
+    data.avgCalories = data.count > 0 ? data.totalCalories / data.count : EMPTY_TOTAL;
+  });
+  return moodBreakdown;
+};
+
+export const getMoodsWithData = (moodBreakdown: Record<MoodType, MoodBreakdown>): MoodType[] =>
+  MOOD_TYPES.filter((mood) => moodBreakdown[mood].count > 0);
 
 export const calculateStats = (
   entries: DiaryEntry[],
@@ -48,16 +65,15 @@ export const calculateStats = (
   end: string,
 ): NutritionStats => {
   const dates = getDateRange(start, end);
+  const rangeEntries = entries.filter((entry) => entry.date >= start && entry.date <= end);
   const mealBreakdown = emptyMealBreakdown();
-  const moodBreakdown = emptyMoodBreakdown();
+  const moodBreakdown = calculateMoodBreakdown(rangeEntries);
   const dailyBreakdown = dates.map((date) => {
-    const dayEntries = entries.filter((entry) => entry.date === date);
+    const dayEntries = rangeEntries.filter((entry) => entry.date === date);
     const dayTotals = dayEntries.reduce(
       (acc, entry) => {
         const totals = sumFoods(entry.foods);
         mealBreakdown[entry.mealType] += totals.calories;
-        moodBreakdown[entry.mood].totalCalories += totals.calories;
-        moodBreakdown[entry.mood].count += 1;
         return {
           calories: acc.calories + totals.calories,
           protein: acc.protein + totals.protein,
@@ -68,11 +84,6 @@ export const calculateStats = (
       { calories: EMPTY_TOTAL, protein: EMPTY_TOTAL, fat: EMPTY_TOTAL, carb: EMPTY_TOTAL },
     );
     return { date, ...dayTotals };
-  });
-
-  MOOD_TYPES.forEach((mood) => {
-    const moodData = moodBreakdown[mood];
-    moodData.avgCalories = moodData.count > 0 ? moodData.totalCalories / moodData.count : EMPTY_TOTAL;
   });
 
   return dailyBreakdown.reduce(

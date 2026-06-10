@@ -4,9 +4,11 @@ import { MealBarChart } from '../components/chart/MealBarChart';
 import { MoodCalorieChart } from '../components/chart/MoodCalorieChart';
 import { NutrientPie } from '../components/chart/NutrientPie';
 import { EmptyState } from '../components/common/EmptyState';
+import { MOOD_EMOJI, MOOD_LABEL } from '../constants/enums';
 import { RANGE_OPTIONS } from '../constants/ui';
 import { useNutritionStats } from '../hooks/useNutritionStats';
 import { getMonthRange, getWeekRange } from '../utils/dateUtils';
+import { getMoodsWithData } from '../utils/nutrition';
 
 type RangeValue = (typeof RANGE_OPTIONS)[number]['value'];
 
@@ -15,6 +17,8 @@ export const Statistics = () => {
   const range = useMemo(() => (rangeValue === 'week' ? getWeekRange() : getMonthRange()), [rangeValue]);
   const stats = useNutritionStats(range.start, range.end);
   const hasData = stats.totalCalories > 0;
+  const moodsWithData = getMoodsWithData(stats.moodBreakdown);
+  const hasMoodData = moodsWithData.length > 0;
 
   return (
     <div className="space-y-6">
@@ -60,6 +64,32 @@ export const Statistics = () => {
             <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
               看看不同心情下平均每餐摄入的热量，了解情绪如何影响你的饮食选择
             </p>
+            {hasMoodData ? (
+              <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {moodsWithData.map((mood) => (
+                  <div
+                    key={mood}
+                    className="rounded-xl border border-stone-200 bg-white/80 p-4 dark:border-stone-700 dark:bg-stone-800/80"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl">{MOOD_EMOJI[mood]}</span>
+                      <span className="font-medium text-stone-900 dark:text-stone-100">{MOOD_LABEL[mood]}</span>
+                    </div>
+                    <div className="mt-3 space-y-1 text-sm">
+                      <p className="text-stone-500 dark:text-stone-400">
+                        餐次：<span className="font-semibold text-stone-900 dark:text-stone-100">{stats.moodBreakdown[mood].count} 次</span>
+                      </p>
+                      <p className="text-stone-500 dark:text-stone-400">
+                        总热量：<span className="font-semibold text-stone-900 dark:text-stone-100">{Math.round(stats.moodBreakdown[mood].totalCalories)} 千卡</span>
+                      </p>
+                      <p className="text-stone-500 dark:text-stone-400">
+                        平均：<span className="font-semibold text-tea dark:text-emerald-300">{Math.round(stats.moodBreakdown[mood].avgCalories)} 千卡/餐</span>
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <MoodCalorieChart data={stats.moodBreakdown} />
           </section>
         </div>
