@@ -1,4 +1,4 @@
-import { MEAL_TYPES, type MealType } from '../constants/enums';
+import { MEAL_TYPES, MOOD_TYPES, type MealType, type MoodType } from '../constants/enums';
 import { EMPTY_TOTAL } from '../constants/mealDefaults';
 import type { DiaryEntry, FoodRecord } from '../types/diary';
 import type { FoodItem } from '../types/food';
@@ -36,6 +36,12 @@ export const emptyMealBreakdown = () =>
     {} as Record<MealType, number>,
   );
 
+export const emptyMoodBreakdown = () =>
+  MOOD_TYPES.reduce(
+    (acc, mood) => ({ ...acc, [mood]: { totalCalories: EMPTY_TOTAL, count: 0, avgCalories: EMPTY_TOTAL } }),
+    {} as Record<MoodType, { totalCalories: number; count: number; avgCalories: number }>,
+  );
+
 export const calculateStats = (
   entries: DiaryEntry[],
   start: string,
@@ -43,12 +49,15 @@ export const calculateStats = (
 ): NutritionStats => {
   const dates = getDateRange(start, end);
   const mealBreakdown = emptyMealBreakdown();
+  const moodBreakdown = emptyMoodBreakdown();
   const dailyBreakdown = dates.map((date) => {
     const dayEntries = entries.filter((entry) => entry.date === date);
     const dayTotals = dayEntries.reduce(
       (acc, entry) => {
         const totals = sumFoods(entry.foods);
         mealBreakdown[entry.mealType] += totals.calories;
+        moodBreakdown[entry.mood].totalCalories += totals.calories;
+        moodBreakdown[entry.mood].count += 1;
         return {
           calories: acc.calories + totals.calories,
           protein: acc.protein + totals.protein,
@@ -61,6 +70,11 @@ export const calculateStats = (
     return { date, ...dayTotals };
   });
 
+  MOOD_TYPES.forEach((mood) => {
+    const moodData = moodBreakdown[mood];
+    moodData.avgCalories = moodData.count > 0 ? moodData.totalCalories / moodData.count : EMPTY_TOTAL;
+  });
+
   return dailyBreakdown.reduce(
     (acc, day) => ({
       totalCalories: acc.totalCalories + day.calories,
@@ -69,6 +83,7 @@ export const calculateStats = (
       totalCarb: acc.totalCarb + day.carb,
       dailyBreakdown,
       mealBreakdown,
+      moodBreakdown,
     }),
     {
       totalCalories: EMPTY_TOTAL,
@@ -77,6 +92,7 @@ export const calculateStats = (
       totalCarb: EMPTY_TOTAL,
       dailyBreakdown,
       mealBreakdown,
+      moodBreakdown,
     },
   );
 };

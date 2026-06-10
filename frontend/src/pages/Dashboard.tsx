@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MEAL_TYPE_LABEL } from '../constants/enums';
+import { MEAL_TYPE_LABEL, MOOD_EMOJI, MOOD_LABEL, MOOD_TYPES, type MoodType } from '../constants/enums';
 import { DEFAULT_RANGE_DAYS } from '../constants/mealDefaults';
 import { QUICK_ACTIONS, NUTRIENT_COLORS } from '../constants/ui';
 import { CalorieRing } from '../components/common/CalorieRing';
@@ -35,6 +35,19 @@ export const Dashboard = () => {
   const weekStats = useNutritionStats(range.start, range.end);
   const overCalories = Math.max(0, todayTotals.calories - goal.dailyCalories);
 
+  const moodCount = todayEntries.reduce(
+    (acc, entry) => {
+      acc[entry.mood] = (acc[entry.mood] ?? 0) + 1;
+      return acc;
+    },
+    {} as Record<MoodType, number>,
+  );
+  const todayMood = MOOD_TYPES.reduce(
+    (best, mood) => (moodCount[mood] ?? 0) > (moodCount[best] ?? 0) ? mood : best,
+    MOOD_TYPES[0],
+  );
+  const hasMood = Object.keys(moodCount).length > 0;
+
   return (
     <div className="space-y-8">
       <section className="grid gap-6 lg:grid-cols-[320px_1fr]">
@@ -55,6 +68,15 @@ export const Dashboard = () => {
                 最近 {DEFAULT_RANGE_DAYS} 天累计 {Math.round(weekStats.totalCalories)} 千卡
               </p>
             </div>
+            {hasMood ? (
+              <div className="flex flex-col items-end">
+                <span className="text-sm text-stone-500 dark:text-stone-400">今日心情</span>
+                <span className="mt-1 flex items-center gap-2 rounded-full border border-tea/30 bg-tea/10 px-4 py-2">
+                  <span className="text-2xl">{MOOD_EMOJI[todayMood]}</span>
+                  <span className="font-medium text-tea dark:text-emerald-300">{MOOD_LABEL[todayMood]}</span>
+                </span>
+              </div>
+            ) : null}
           </div>
           <div className="mt-6 space-y-4">
             <NutrientBar label="蛋白质" current={todayTotals.protein} target={goal.proteinTarget} unit="g" color={NUTRIENT_COLORS.protein} />
@@ -86,13 +108,19 @@ export const Dashboard = () => {
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             {todayEntries.map((entry) => (
               <article key={entry.id} className="space-y-3">
-                <button
-                  type="button"
-                  onClick={() => navigate(getDiaryDetailPath(entry.id))}
-                  className="text-lg font-semibold text-tea"
-                >
-                  {MEAL_TYPE_LABEL[entry.mealType]}
-                </button>
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => navigate(getDiaryDetailPath(entry.id))}
+                    className="text-lg font-semibold text-tea"
+                  >
+                    {MEAL_TYPE_LABEL[entry.mealType]}
+                  </button>
+                  <span className="flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-sm text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                    <span>{MOOD_EMOJI[entry.mood]}</span>
+                    <span>{MOOD_LABEL[entry.mood]}</span>
+                  </span>
+                </div>
                 {entry.foods.map((food) => (
                   <FoodRecordCard key={food.id} record={food} showPhoto />
                 ))}

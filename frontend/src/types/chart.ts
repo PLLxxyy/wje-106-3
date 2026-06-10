@@ -1,4 +1,4 @@
-import type { MealType } from './enums';
+import type { MealType, MoodType } from './enums';
 
 export interface DailyBreakdown {
   date: string;
@@ -8,6 +8,12 @@ export interface DailyBreakdown {
   carb: number;
 }
 
+export interface MoodBreakdown {
+  totalCalories: number;
+  count: number;
+  avgCalories: number;
+}
+
 export interface NutritionStats {
   totalCalories: number;
   totalProtein: number;
@@ -15,4 +21,5 @@ export interface NutritionStats {
   totalCarb: number;
   dailyBreakdown: DailyBreakdown[];
   mealBreakdown: Record<MealType, number>;
+  moodBreakdown: Record<MoodType, MoodBreakdown>;
 }

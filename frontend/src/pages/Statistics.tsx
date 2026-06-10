@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalorieTrend } from '../components/chart/CalorieTrend';
 import { MealBarChart } from '../components/chart/MealBarChart';
+import { MoodCalorieChart } from '../components/chart/MoodCalorieChart';
 import { NutrientPie } from '../components/chart/NutrientPie';
 import { EmptyState } from '../components/common/EmptyState';
 import { RANGE_OPTIONS } from '../constants/ui';
@@ -53,6 +54,13 @@ export const Statistics = () => {
           <section className="rounded-2xl border border-stone-200 bg-white/85 p-5 shadow-soft dark:border-stone-700 dark:bg-stone-900/80">
             <h2 className="mb-4 text-xl font-semibold text-stone-900 dark:text-stone-100">餐次热量分布</h2>
             <MealBarChart data={stats.mealBreakdown} />
+          </section>
+          <section className="rounded-2xl border border-stone-200 bg-white/85 p-5 shadow-soft dark:border-stone-700 dark:bg-stone-900/80 xl:col-span-2">
+            <h2 className="mb-4 text-xl font-semibold text-stone-900 dark:text-stone-100">情绪与热量对照</h2>
+            <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+              看看不同心情下平均每餐摄入的热量，了解情绪如何影响你的饮食选择
+            </p>
+            <MoodCalorieChart data={stats.moodBreakdown} />
           </section>
         </div>
       )}
